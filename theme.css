@@ -1,0 +1,57 @@
+/* ── SE7EN THEME ENGINE ─────────────────────────────────────
+   4 dark themes via data-theme on <html>.
+   --channel is injected at runtime from factory_database.json
+   theme_color — the Video Studio bleeds channel branding. */
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+[data-theme="midnight"]{
+  --bg0:#000;--bg1:#0d0d0d;--bg2:#1a1a1a;--bg3:#262626;--bg4:#333;
+  --border:#ffffff0f;--border2:#ffffff1a;--border3:#ffffff2a;
+  --text:#f0f0f0;--text2:#a0a0a0;--text3:#606060;
+  --acc:#7c6ff7;--acc2:#a89bf8;--acc3:#2d2860;
+  --teal:#2dd4a0;--amber:#f5a623;--red:#e85454;--blue:#4a9eff;
+}
+[data-theme="graphite"]{
+  --bg0:#111;--bg1:#1c1c1c;--bg2:#242424;--bg3:#2e2e2e;--bg4:#3a3a3a;
+  --border:#ffffff0d;--border2:#ffffff18;--border3:#ffffff25;
+  --text:#e8e8e8;--text2:#999;--text3:#555;
+  --acc:#7c6ff7;--acc2:#a89bf8;--acc3:#2d2860;
+  --teal:#2dd4a0;--amber:#f5a623;--red:#e85454;--blue:#4a9eff;
+}
+[data-theme="slate"]{
+  --bg0:#0a0c10;--bg1:#12151d;--bg2:#1a1e2a;--bg3:#222738;--bg4:#2c3248;
+  --border:#ffffff0e;--border2:#ffffff1c;--border3:#ffffff28;
+  --text:#e4e6f0;--text2:#8890a8;--text3:#505870;
+  --acc:#7c6ff7;--acc2:#a89bf8;--acc3:#2d2860;
+  --teal:#2dd4a0;--amber:#f5a623;--red:#e85454;--blue:#4a9eff;
+}
+[data-theme="ash"]{
+  --bg0:#080808;--bg1:#131313;--bg2:#1e1e1e;--bg3:#2a2a2a;--bg4:#363636;
+  --border:#ffffff0c;--border2:#ffffff17;--border3:#ffffff22;
+  --text:#ececec;--text2:#8c8c8c;--text3:#525252;
+  --acc:#9d72ff;--acc2:#c4a6ff;--acc3:#31257a;
+  --teal:#26c794;--amber:#f0a020;--red:#e04444;--blue:#3d90f0;
+}
+
+:root{
+  --channel:#00FF41;          /* overwritten per selected channel */
+  --channel-dim:#00FF4122;
+  --mono:"Cascadia Mono","Consolas",monospace;
+  --sans:system-ui,"Segoe UI",sans-serif;
+}
+
+html,body{height:100%}
+body{background:var(--bg0);color:var(--text);font-family:var(--sans);font-size:13px;overflow:hidden;transition:background .2s}
+
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--text3)}
+
+/* focus visibility */
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}

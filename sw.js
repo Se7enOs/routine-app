@@ -1,8 +1,9 @@
-const CACHE = "routine-v1";
+const CACHE = "routine-v2";
 const SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./theme.css",
   "./icon-192.png",
   "./icon-512.png",
   "./icon-512-maskable.png"

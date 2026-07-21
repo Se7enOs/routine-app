@@ -1,74 +1,81 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="nl" data-theme="slate">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#0a0c10">
 <title>Routine Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="theme.css">
 <style>
-  :root{
-    --bg:#0f172a; --card:#1e293b; --card2:#134e35; --border:#334155;
-    --accent:#10b981; --accent2:#34d399; --text:#f8fafc; --muted:#94a3b8;
-  }
   *{box-sizing:border-box;}
-  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,sans-serif;
-       padding-bottom:76px;}
-  h1{font-size:1.4rem;font-weight:800;color:var(--accent2);letter-spacing:-.02em;margin:0 0 4px;}
+  body{margin:0;font-size:15px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:80px;}
+  h1{font-size:1.4rem;font-weight:800;color:var(--acc2);letter-spacing:-.02em;margin:0 0 4px;}
+  h2{font-size:1rem;font-weight:800;color:var(--text);margin:0 0 10px;}
   .wrap{max-width:480px;margin:0 auto;padding:16px;}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 8px 20px -8px rgba(0,0,0,.5);}
-  .card.active{background:var(--card2);border-color:var(--accent);}
-  .eyebrow{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent2);font-weight:700;}
-  .clock{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:2.6rem;font-weight:700;margin-top:4px;}
-  .task-time{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--muted);font-size:1rem;margin:4px 0 2px;}
-  .task-title{font-size:1.35rem;font-weight:700;margin:0;}
-  .next-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:700;margin-bottom:6px;}
-  .btn{width:100%;background:var(--accent);color:#052e21;font-weight:800;border:none;border-radius:14px;
+  .card{background:var(--bg1);border:1px solid var(--border2);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 8px 20px -8px rgba(0,0,0,.5);}
+  .card.active{background:var(--acc3);border-color:var(--acc);}
+  .eyebrow{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--acc2);font-weight:700;}
+  .clock{font-family:var(--mono);font-size:2.6rem;font-weight:700;margin-top:4px;color:var(--text);}
+  .task-time{font-family:var(--mono);color:var(--text2);font-size:1rem;margin:4px 0 2px;}
+  .task-title{font-size:1.35rem;font-weight:700;margin:0;color:var(--text);}
+  .next-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;color:var(--text2);font-weight:700;margin-bottom:6px;}
+  .btn{width:100%;background:var(--acc);color:var(--bg0);font-weight:800;border:none;border-radius:14px;
        padding:15px;font-size:1.02rem;margin-top:6px;}
   .btn:active{transform:scale(.97);}
-  .btn.off{background:#334155;color:var(--muted);}
-  .btn-secondary{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:12px;padding:10px 14px;font-size:.9rem;}
-  .btn-ghost{background:transparent;border:none;color:var(--accent2);font-weight:700;font-size:.85rem;padding:6px 0;}
+  .btn.on{background:var(--teal);color:var(--bg0);}
+  .btn.off{background:var(--bg3);color:var(--text2);}
+  .btn-secondary{background:transparent;border:1px solid var(--border3);color:var(--text);border-radius:12px;padding:10px 14px;font-size:.9rem;}
+  .btn-ghost{background:transparent;border:none;color:var(--acc2);font-weight:700;font-size:.85rem;padding:6px 0;}
   .row{display:flex;gap:8px;align-items:center;justify-content:space-between;}
-  .muted{color:var(--muted);font-size:.82rem;}
-  select, input[type=number]{background:#0f172a;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:.85rem;}
+  .muted{color:var(--text2);font-size:.82rem;}
+  select, input[type=number]{background:var(--bg0);color:var(--text);border:1px solid var(--border3);border-radius:8px;padding:8px;font-size:.85rem;}
 
-  /* schedule list */
-  .sched-item{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);}
-  .sched-item.bw{border-color:var(--accent);background:var(--card2);}
-  .sched-item .t{font-family:ui-monospace,monospace;color:var(--accent2);font-size:.85rem;min-width:44px;}
-  .sched-item .ti{flex:1;font-size:.92rem;}
-  .badge{font-size:.65rem;background:var(--accent);color:#052e21;padding:2px 7px;border-radius:20px;font-weight:800;white-space:nowrap;}
+  /* schedule list — time/title on top, dropdown below so nothing pushes off-screen */
+  .sched-item{border:1px solid var(--border2);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--bg1);}
+  .sched-item.bw{border-color:var(--acc);background:var(--acc3);}
+  .sched-item .top-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .sched-item .t{font-family:var(--mono);color:var(--acc2);font-size:.85rem;min-width:44px;flex-shrink:0;}
+  .sched-item .ti{flex:1;font-size:.92rem;min-width:0;}
+  .sched-item select{width:100%;}
+  .badge{font-size:.65rem;background:var(--teal);color:var(--bg0);padding:2px 7px;border-radius:20px;font-weight:800;white-space:nowrap;flex-shrink:0;}
+
+  /* breathing tab */
+  .bw-session-row{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border2);
+    border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--bg1);}
+  .bw-session-row .t{font-family:var(--mono);color:var(--acc2);font-size:.9rem;}
+  .bw-start-btn{background:var(--acc);color:var(--bg0);border:none;border-radius:10px;padding:8px 14px;font-weight:700;font-size:.8rem;}
 
   /* nav */
-  .nav{position:fixed;bottom:0;left:0;right:0;background:#0b1220;border-top:1px solid var(--border);
+  .nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg1);border-top:1px solid var(--border2);
        display:flex;padding:8px max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom));z-index:20;}
-  .nav button{flex:1;background:none;border:none;color:var(--muted);font-size:.68rem;font-weight:700;padding:8px 0;}
-  .nav button.active{color:var(--accent2);}
-  .nav button .ic{display:block;font-size:1.25rem;margin-bottom:2px;}
+  .nav button{flex:1;background:none;border:none;color:var(--text2);font-size:.65rem;font-weight:700;padding:8px 0;}
+  .nav button.active{color:var(--acc2);}
+  .nav button .ic{display:block;font-size:1.2rem;margin-bottom:2px;}
 
   .view{display:none;}
   .view.active{display:block;}
 
   /* breathing overlay */
-  .overlay{position:fixed;inset:0;background:#0f172aee;backdrop-filter:blur(4px);display:flex;
+  .overlay{position:fixed;inset:0;background:#000000cc;backdrop-filter:blur(4px);display:flex;
            align-items:center;justify-content:center;z-index:50;}
   .overlay.hidden{display:none;}
   .breath-box{text-align:center;}
-  .breath-phase{font-size:1.3rem;font-weight:800;color:var(--accent2);text-transform:uppercase;letter-spacing:.08em;}
-  .breath-circle{width:150px;height:150px;border-radius:50%;margin:26px auto;
-    background:radial-gradient(circle at 32% 30%, var(--accent2), var(--accent));
-    transform:scale(.75);transition:transform linear;box-shadow:0 0 50px -6px var(--accent);}
-  .breath-timer{font-family:ui-monospace,monospace;font-size:1.6rem;font-weight:700;}
-  .breath-sub{color:var(--muted);font-size:.85rem;margin-bottom:22px;}
+  .breath-phase{font-size:1.3rem;font-weight:800;color:var(--acc2);text-transform:uppercase;letter-spacing:.08em;position:relative;z-index:2;}
+  .breath-circle-wrap{width:240px;height:240px;margin:14px auto;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;}
+  .breath-circle{width:150px;height:150px;border-radius:50%;
+    background:radial-gradient(circle at 32% 30%, var(--acc2), var(--acc));
+    transform:scale(.75);transition:transform linear;box-shadow:0 0 50px -6px var(--acc);}
+  .breath-timer{font-family:var(--mono);font-size:1.6rem;font-weight:700;position:relative;z-index:2;color:var(--text);}
+  .breath-sub{color:var(--text2);font-size:.85rem;margin-bottom:22px;}
 
-  .toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:var(--accent);
-    color:#052e21;padding:10px 18px;border-radius:30px;font-weight:700;font-size:.85rem;z-index:60;
-    opacity:0;transition:opacity .25s;}
+  .toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:var(--acc);
+    color:var(--bg0);padding:10px 18px;border-radius:30px;font-weight:700;font-size:.85rem;z-index:60;
+    opacity:0;transition:opacity .25s;pointer-events:none;}
   .toast.show{opacity:1;}
 </style>
 </head>
@@ -96,7 +103,7 @@
       <p id="next-task-info" class="muted" style="font-size:.95rem;">--:-- – Geen data</p>
     </div>
 
-    <button id="start-btn" class="btn">Activeer Alarmsysteem</button>
+    <button id="start-btn" class="btn off">Alarm Uit</button>
     <p class="muted" style="text-align:center;margin-top:10px;">Houd de app open of op de achtergrond voor meldingen.</p>
   </section>
 
@@ -107,9 +114,31 @@
     <div id="schedule-list"></div>
   </section>
 
+  <!-- ============ BREATHING ============ -->
+  <section id="view-breathing" class="view">
+    <h1>Ademhaling</h1>
+    <div class="card">
+      <p class="eyebrow">Vrije sessie</p>
+      <p class="muted" id="bw-free-info" style="margin:6px 0 12px;"></p>
+      <button id="bw-free-start" class="btn">🫁 Start sessie nu</button>
+    </div>
+    <h2>Geplande sessies vandaag</h2>
+    <div id="bw-session-list"></div>
+  </section>
+
   <!-- ============ SETTINGS ============ -->
   <section id="view-settings" class="view">
     <h1>Instellingen</h1>
+
+    <div class="card">
+      <p class="eyebrow" style="margin-bottom:10px;">Thema</p>
+      <select id="s-theme" style="width:100%;">
+        <option value="slate">Slate</option>
+        <option value="midnight">Midnight</option>
+        <option value="graphite">Graphite</option>
+        <option value="ash">Ash</option>
+      </select>
+    </div>
 
     <div class="card">
       <p class="eyebrow" style="margin-bottom:10px;">Ademhalingsritme (seconden)</p>
@@ -144,7 +173,7 @@
 <div id="breathing-overlay" class="overlay hidden">
   <div class="breath-box">
     <p id="breath-phase" class="breath-phase">Adem in</p>
-    <div id="breath-circle" class="breath-circle"></div>
+    <div class="breath-circle-wrap"><div id="breath-circle" class="breath-circle"></div></div>
     <p id="breath-timer" class="breath-timer">05:00</p>
     <p id="breath-sub" class="breath-sub"></p>
     <button id="breath-stop" class="btn-secondary">Stoppen</button>
@@ -154,6 +183,7 @@
 <nav class="nav">
   <button data-view="dashboard" class="active"><span class="ic">🏠</span>Dashboard</button>
   <button data-view="schedule"><span class="ic">📋</span>Schema</button>
+  <button data-view="breathing"><span class="ic">🫁</span>Ademhaling</button>
   <button data-view="settings"><span class="ic">⚙️</span>Instellingen</button>
 </nav>
 
@@ -224,7 +254,7 @@ function getSoundFor(item){
 }
 
 function getBreathingSettings(){
-  return LS.get("routine_breathing_settings", { inhale:5, hold1:1, exhale:5, hold2:1 });
+  return LS.get("routine_breathing_settings", { inhale:4, hold1:4, exhale:4, hold2:4 });
 }
 function setBreathingSettings(s){ LS.set("routine_breathing_settings", s); }
 
@@ -278,7 +308,10 @@ function playPreset(presetId){
 }
 
 /* ===================== ALARM TRIGGER ===================== */
+let alarmEnabled = LS.get("routine_alarm_enabled", false);
+
 function triggerAlarm(item){
+  if (!alarmEnabled) return;
   playPreset(getSoundFor(item));
   if (Notification && Notification.permission === "granted"){
     new Notification("Tijd voor de volgende stap!", { body: item.title });
@@ -332,17 +365,16 @@ function renderSchedule(){
     const row = document.createElement("div");
     row.className = "sched-item" + (item.type === "breathwork" ? " bw" : "");
 
-    const left = document.createElement("div");
-    left.style.display = "flex"; left.style.gap = "10px"; left.style.flex = "1"; left.style.alignItems = "center";
-    left.innerHTML = `<span class="t">${item.time}</span><span class="ti">${item.title}</span>`;
-    row.appendChild(left);
-
+    const topRow = document.createElement("div");
+    topRow.className = "top-row";
+    topRow.innerHTML = `<span class="t">${item.time}</span><span class="ti">${item.title}</span>`;
     if (item.type === "breathwork"){
       const badge = document.createElement("span");
       badge.className = "badge";
       badge.textContent = `${getBreathworkMinutes()} min`;
-      row.appendChild(badge);
+      topRow.appendChild(badge);
     }
+    row.appendChild(topRow);
 
     const select = document.createElement("select");
     Object.entries(SOUND_PRESETS).forEach(([id, p]) => {
@@ -358,6 +390,34 @@ function renderSchedule(){
   });
 }
 
+/* ===================== BREATHING TAB (start anytime) ===================== */
+function renderBreathingTab(){
+  document.getElementById("bw-free-info").textContent =
+    `Week ${getBreathworkWeek()} — huidige sessieduur: ${getBreathworkMinutes()} min.`;
+  const list = document.getElementById("bw-session-list");
+  list.innerHTML = "";
+  schedule.filter(i => i.type === "breathwork").forEach(item => {
+    const row = document.createElement("div");
+    row.className = "bw-session-row";
+    row.innerHTML = `<span class="t">${item.time}</span>`;
+    const btn = document.createElement("button");
+    btn.className = "bw-start-btn";
+    btn.textContent = "Start";
+    btn.onclick = () => startBreathing(getBreathworkMinutes());
+    row.appendChild(btn);
+    list.appendChild(row);
+  });
+}
+document.getElementById("bw-free-start").onclick = () => startBreathing(getBreathworkMinutes());
+
+/* ===================== THEME ===================== */
+function getTheme(){ return localStorage.getItem("routine_theme") || "slate"; }
+function applyTheme(name){
+  document.documentElement.setAttribute("data-theme", name);
+  localStorage.setItem("routine_theme", name);
+}
+document.getElementById("s-theme").addEventListener("change", (e) => applyTheme(e.target.value));
+
 /* ===================== SETTINGS VIEW ===================== */
 function renderSettings(){
   const s = getBreathingSettings();
@@ -365,6 +425,7 @@ function renderSettings(){
   document.getElementById("s-hold1").value = s.hold1;
   document.getElementById("s-exhale").value = s.exhale;
   document.getElementById("s-hold2").value = s.hold2;
+  document.getElementById("s-theme").value = getTheme();
   document.getElementById("program-info").textContent =
     `Week ${getBreathworkWeek()} — huidige sessieduur: ${getBreathworkMinutes()} minuten.`;
 }
@@ -454,25 +515,50 @@ function stopBreathing(){
 document.getElementById("breath-stop").onclick = stopBreathing;
 
 /* ===================== NAV / VIEWS ===================== */
-function showView(name){
+function showView(name, pushHistory){
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById("view-" + name).classList.add("active");
   document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
   if (name === "schedule") renderSchedule();
   if (name === "settings") renderSettings();
+  if (name === "breathing") renderBreathingTab();
+  if (pushHistory) safeHistory("push", { view: name }, "#" + name);
 }
 document.querySelectorAll(".nav button").forEach(btn => {
-  btn.addEventListener("click", () => showView(btn.dataset.view));
+  btn.addEventListener("click", () => showView(btn.dataset.view, true));
 });
 
-/* ===================== ALARM ACTIVATION ===================== */
-document.getElementById("start-btn").addEventListener("click", () => {
-  unlockAudio();
-  const btn = document.getElementById("start-btn");
-  btn.textContent = "Alarmsysteem Actief";
-  btn.classList.add("off");
-  playPreset("gong");
+function safeHistory(kind, state, hash){
+  try{
+    if (kind === "push") history.pushState(state, "", hash);
+    else history.replaceState(state, "", hash);
+  }catch(e){ /* sandboxed context (e.g. srcdoc preview) — no real URL to attach history to */ }
+}
+
+// hardware/gesture back button returns to Dashboard instead of leaving the app
+safeHistory("replace", { view: "dashboard" }, "#dashboard");
+window.addEventListener("popstate", (e) => {
+  showView((e.state && e.state.view) || "dashboard", false);
 });
+
+/* ===================== ALARM TOGGLE ===================== */
+function updateAlarmBtn(){
+  const btn = document.getElementById("start-btn");
+  if (alarmEnabled){
+    btn.textContent = "Alarm Aan";
+    btn.classList.remove("off"); btn.classList.add("on");
+  } else {
+    btn.textContent = "Alarm Uit";
+    btn.classList.remove("on"); btn.classList.add("off");
+  }
+}
+document.getElementById("start-btn").addEventListener("click", () => {
+  alarmEnabled = !alarmEnabled;
+  LS.set("routine_alarm_enabled", alarmEnabled);
+  if (alarmEnabled){ unlockAudio(); playPreset("gong"); }
+  updateAlarmBtn();
+});
+updateAlarmBtn();
 
 /* ===================== TOAST ===================== */
 let toastTimer = null;
@@ -484,6 +570,7 @@ function showToast(msg){
 }
 
 /* ===================== BOOT ===================== */
+document.documentElement.setAttribute("data-theme", getTheme());
 if ("serviceWorker" in navigator){
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
