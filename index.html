@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Routine Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#134e35; --border:#334155;
+    --accent:#10b981; --accent2:#34d399; --text:#f8fafc; --muted:#94a3b8;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,sans-serif;
+       padding-bottom:76px;}
+  h1{font-size:1.4rem;font-weight:800;color:var(--accent2);letter-spacing:-.02em;margin:0 0 4px;}
+  .wrap{max-width:480px;margin:0 auto;padding:16px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 8px 20px -8px rgba(0,0,0,.5);}
+  .card.active{background:var(--card2);border-color:var(--accent);}
+  .eyebrow{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent2);font-weight:700;}
+  .clock{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:2.6rem;font-weight:700;margin-top:4px;}
+  .task-time{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--muted);font-size:1rem;margin:4px 0 2px;}
+  .task-title{font-size:1.35rem;font-weight:700;margin:0;}
+  .next-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:700;margin-bottom:6px;}
+  .btn{width:100%;background:var(--accent);color:#052e21;font-weight:800;border:none;border-radius:14px;
+       padding:15px;font-size:1.02rem;margin-top:6px;}
+  .btn:active{transform:scale(.97);}
+  .btn.off{background:#334155;color:var(--muted);}
+  .btn-secondary{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:12px;padding:10px 14px;font-size:.9rem;}
+  .btn-ghost{background:transparent;border:none;color:var(--accent2);font-weight:700;font-size:.85rem;padding:6px 0;}
+  .row{display:flex;gap:8px;align-items:center;justify-content:space-between;}
+  .muted{color:var(--muted);font-size:.82rem;}
+  select, input[type=number]{background:#0f172a;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:.85rem;}
+
+  /* schedule list */
+  .sched-item{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);}
+  .sched-item.bw{border-color:var(--accent);background:var(--card2);}
+  .sched-item .t{font-family:ui-monospace,monospace;color:var(--accent2);font-size:.85rem;min-width:44px;}
+  .sched-item .ti{flex:1;font-size:.92rem;}
+  .badge{font-size:.65rem;background:var(--accent);color:#052e21;padding:2px 7px;border-radius:20px;font-weight:800;white-space:nowrap;}
+
+  /* nav */
+  .nav{position:fixed;bottom:0;left:0;right:0;background:#0b1220;border-top:1px solid var(--border);
+       display:flex;padding:8px max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom));z-index:20;}
+  .nav button{flex:1;background:none;border:none;color:var(--muted);font-size:.68rem;font-weight:700;padding:8px 0;}
+  .nav button.active{color:var(--accent2);}
+  .nav button .ic{display:block;font-size:1.25rem;margin-bottom:2px;}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  /* breathing overlay */
+  .overlay{position:fixed;inset:0;background:#0f172aee;backdrop-filter:blur(4px);display:flex;
+           align-items:center;justify-content:center;z-index:50;}
+  .overlay.hidden{display:none;}
+  .breath-box{text-align:center;}
+  .breath-phase{font-size:1.3rem;font-weight:800;color:var(--accent2);text-transform:uppercase;letter-spacing:.08em;}
+  .breath-circle{width:150px;height:150px;border-radius:50%;margin:26px auto;
+    background:radial-gradient(circle at 32% 30%, var(--accent2), var(--accent));
+    transform:scale(.75);transition:transform linear;box-shadow:0 0 50px -6px var(--accent);}
+  .breath-timer{font-family:ui-monospace,monospace;font-size:1.6rem;font-weight:700;}
+  .breath-sub{color:var(--muted);font-size:.85rem;margin-bottom:22px;}
+
+  .toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:var(--accent);
+    color:#052e21;padding:10px 18px;border-radius:30px;font-weight:700;font-size:.85rem;z-index:60;
+    opacity:0;transition:opacity .25s;}
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ============ DASHBOARD ============ -->
+  <section id="view-dashboard" class="view active">
+    <h1>Routine Tracker</h1>
+    <div class="card" style="text-align:center;">
+      <p class="eyebrow">Huidige tijd</p>
+      <p id="clock" class="clock">00:00:00</p>
+    </div>
+
+    <div id="current-card" class="card active">
+      <p class="eyebrow">Nu bezig</p>
+      <p id="task-time" class="task-time">--:--</p>
+      <p id="task-title" class="task-title">Geen actieve taak</p>
+      <button id="breathe-now-btn" class="btn off" style="display:none;">🫁 Start ademhaling</button>
+    </div>
+
+    <div class="card">
+      <p class="next-label">Volgende stap</p>
+      <p id="next-task-info" class="muted" style="font-size:.95rem;">--:-- – Geen data</p>
+    </div>
+
+    <button id="start-btn" class="btn">Activeer Alarmsysteem</button>
+    <p class="muted" style="text-align:center;margin-top:10px;">Houd de app open of op de achtergrond voor meldingen.</p>
+  </section>
+
+  <!-- ============ SCHEDULE ============ -->
+  <section id="view-schedule" class="view">
+    <h1>Volledig Schema</h1>
+    <p class="muted" style="margin-bottom:12px;">Tik op een geluid om het per activiteit te wijzigen.</p>
+    <div id="schedule-list"></div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section id="view-settings" class="view">
+    <h1>Instellingen</h1>
+
+    <div class="card">
+      <p class="eyebrow" style="margin-bottom:10px;">Ademhalingsritme (seconden)</p>
+      <div class="row" style="margin-bottom:10px;"><span>Adem in</span><input type="number" id="s-inhale" min="1" max="30"></div>
+      <div class="row" style="margin-bottom:10px;"><span>Vasthouden (na inademen)</span><input type="number" id="s-hold1" min="0" max="30"></div>
+      <div class="row" style="margin-bottom:10px;"><span>Adem uit</span><input type="number" id="s-exhale" min="1" max="30"></div>
+      <div class="row" style="margin-bottom:10px;"><span>Vasthouden (na uitademen)</span><input type="number" id="s-hold2" min="0" max="30"></div>
+      <button id="save-breathing" class="btn">Opslaan</button>
+      <button id="test-breathing" class="btn-secondary" style="width:100%;margin-top:8px;">Voorbeeld afspelen (1 min)</button>
+    </div>
+
+    <div class="card">
+      <p class="eyebrow" style="margin-bottom:10px;">Ademhalingsprogramma</p>
+      <p class="muted" id="program-info" style="margin-bottom:10px;"></p>
+      <p class="muted" style="margin-bottom:10px;">Start 5 min/sessie, +1 min per week, tot max 10 min. 6 sessies/dag.</p>
+      <button id="reset-program" class="btn-secondary" style="width:100%;">Herstart programma (week 1)</button>
+    </div>
+
+    <div class="card">
+      <p class="eyebrow" style="margin-bottom:10px;">Trillen &amp; geluid</p>
+      <p class="muted" style="margin-bottom:10px;">Trillen werkt alleen op Android (browsers op iOS ondersteunen dit niet).</p>
+      <button id="test-vibrate" class="btn-secondary" style="width:100%;margin-bottom:8px;">Test trilling</button>
+      <button id="test-sound" class="btn-secondary" style="width:100%;">Test standaardgeluid</button>
+    </div>
+  </section>
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- breathing overlay -->
+<div id="breathing-overlay" class="overlay hidden">
+  <div class="breath-box">
+    <p id="breath-phase" class="breath-phase">Adem in</p>
+    <div id="breath-circle" class="breath-circle"></div>
+    <p id="breath-timer" class="breath-timer">05:00</p>
+    <p id="breath-sub" class="breath-sub"></p>
+    <button id="breath-stop" class="btn-secondary">Stoppen</button>
+  </div>
+</div>
+
+<nav class="nav">
+  <button data-view="dashboard" class="active"><span class="ic">🏠</span>Dashboard</button>
+  <button data-view="schedule"><span class="ic">📋</span>Schema</button>
+  <button data-view="settings"><span class="ic">⚙️</span>Instellingen</button>
+</nav>
+
+<script>
+/* ===================== DATA ===================== */
+const schedule = [
+  { id:"t01", time:"06:30", title:"Ontwaken (Directe blootstelling aan daglicht) 🌅" },
+  { id:"t02", time:"06:45", title:"Supplement: Lactophar (Probiotica) 💊" },
+  { id:"t03", time:"07:00", title:"Sessie 1: Ochtendwandeling/fietstocht (Nuchter) 🚶‍♂️" },
+  { id:"t04", time:"07:30", title:"Wassen, aankleden & herstelmoment 🧼" },
+  { id:"bw1", time:"07:45", title:"Ademhalingssessie 🫁", type:"breathwork" },
+  { id:"t05", time:"08:00", title:"Ontbijt + Ochtendsupplementen (Vit C, B12, Methialyn, Mariadistel) 🍳" },
+  { id:"t06", time:"08:30", title:"Computer / Gamen (Max. 45 min) 💻" },
+  { id:"t07", time:"09:15", title:"Pauze, drinken, rustig bewegen 💧" },
+  { id:"t08", time:"09:25", title:"Huishoudelijke activiteit 🧹" },
+  { id:"t09", time:"09:40", title:"Rust: 20 minuten liggen 🛌" },
+  { id:"t10", time:"10:00", title:"Lezen, podcast of rustige activiteit 📚" },
+  { id:"bw2", time:"10:15", title:"Ademhalingssessie 🫁", type:"breathwork" },
+  { id:"t11", time:"11:00", title:"Lichte beweging of rustige hobby 🎨" },
+  { id:"t12", time:"11:15", title:"Herstelmoment (zitten) / Voorbereiding lunch 🪑" },
+  { id:"bw3", time:"11:45", title:"Ademhalingssessie 🫁", type:"breathwork" },
+  { id:"t13", time:"12:15", title:"Voor de lunch: Berberine + Beetroot extract 💊" },
+  { id:"t14", time:"12:30", title:"Lunch + Middagsupplementen (Omarin, Artisjok) 🥗" },
+  { id:"t15", time:"13:00", title:"Sessie 2: Korte wandeling (Spijsvertering) 🚶‍♂️" },
+  { id:"t16", time:"13:15", title:"Rust: 20 minuten liggen 🛌" },
+  { id:"t17", time:"13:45", title:"Computer / Gamen (45 min) 🎮" },
+  { id:"t18", time:"14:30", title:"Pauze en lichte rekoefeningen 🧘‍♂️" },
+  { id:"t19", time:"14:45", title:"Praktische activiteit (Admin, post, lichte taken) 📁" },
+  { id:"t20", time:"15:15", title:"Rust: 20 minuten liggen 🛌" },
+  { id:"t21", time:"15:35", title:"Tussendoortje + Vrije tijd 🍎" },
+  { id:"bw4", time:"16:00", title:"Ademhalingssessie 🫁", type:"breathwork" },
+  { id:"t22", time:"16:30", title:"Computer / Gamen (45 min) 💻" },
+  { id:"t23", time:"17:15", title:"Avondmaaltijd voorbereiden / meehelpen 🍳" },
+  { id:"t24", time:"18:15", title:"Voor het diner: Berberine + Dandelion 💊" },
+  { id:"t25", time:"18:30", title:"Diner + Avondsupplementen 🍽️" },
+  { id:"t26", time:"19:15", title:"Sessie 3: Avondwandeling/fietstocht 🚴‍♂️" },
+  { id:"t27", time:"19:45", title:"Ontspanning (Muziek, lezen, rustige TV) 🎵" },
+  { id:"bw5", time:"20:00", title:"Ademhalingssessie 🫁", type:"breathwork" },
+  { id:"t28", time:"20:30", title:"Rust: 20 minuten liggen 🛌" },
+  { id:"t29", time:"21:00", title:"Schermtijd afbouwen ⏳" },
+  { id:"t30", time:"21:30", title:"Slaap-supplementen (Magnesium + Ashwagandha) 😴" },
+  { id:"bw6", time:"22:00", title:"Ademhalingssessie 🫁", type:"breathwork" },
+  { id:"t31", time:"22:30", title:"Slapen (Optimaal herstel) 💤" }
+];
+
+const SOUND_PRESETS = {
+  gong:    { name:"Zachte Gong", freq:220,  wave:"sine",     dur:1.2, pulses:1 },
+  bell:    { name:"Bel",         freq:660,  wave:"sine",     dur:0.5, pulses:2 },
+  chime:   { name:"Chime",       freq:880,  wave:"triangle", dur:0.7, pulses:1 },
+  deep:    { name:"Diepe Toon",  freq:140,  wave:"sine",     dur:1.5, pulses:1 },
+  alarm:   { name:"Wekker",      freq:1000, wave:"square",   dur:2.5, pulses:1 },
+  whistle: { name:"Fluit",       freq:1500, wave:"sine",     dur:0.35,pulses:3 }
+};
+
+/* ===================== STORAGE HELPERS ===================== */
+const LS = {
+  get(key, fallback){ try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } },
+  set(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+};
+
+function getSoundOverrides(){ return LS.get("routine_sound_overrides", {}); }
+function setSoundOverride(id, presetId){
+  const o = getSoundOverrides(); o[id] = presetId; LS.set("routine_sound_overrides", o);
+}
+function getSoundFor(item){
+  const o = getSoundOverrides();
+  return o[item.id] || (item.type === "breathwork" ? "chime" : "gong");
+}
+
+function getBreathingSettings(){
+  return LS.get("routine_breathing_settings", { inhale:5, hold1:1, exhale:5, hold2:1 });
+}
+function setBreathingSettings(s){ LS.set("routine_breathing_settings", s); }
+
+function getProgramStart(){
+  let s = localStorage.getItem("routine_program_start");
+  if (!s){ s = new Date().toISOString().slice(0,10); localStorage.setItem("routine_program_start", s); }
+  return new Date(s + "T00:00:00");
+}
+function resetProgramStart(){
+  localStorage.setItem("routine_program_start", new Date().toISOString().slice(0,10));
+}
+function getBreathworkWeek(){
+  const start = getProgramStart();
+  const days = Math.floor((new Date() - start) / 86400000);
+  return Math.max(1, Math.floor(days / 7) + 1);
+}
+function getBreathworkMinutes(){
+  const week = getBreathworkWeek();
+  return Math.min(5 + (week - 1), 10);
+}
+
+/* ===================== AUDIO ===================== */
+let audioCtx = null;
+
+function unlockAudio(){
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (Notification && Notification.permission !== "granted") Notification.requestPermission();
+}
+
+function beepOnce(freq, wave, dur){
+  if (!audioCtx) return;
+  try{
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.3, audioCtx.currentTime + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur + 0.05);
+  }catch(e){ console.error(e); }
+}
+
+function playPreset(presetId){
+  const p = SOUND_PRESETS[presetId] || SOUND_PRESETS.gong;
+  let i = 0;
+  const gap = (p.dur * 1000) + 120;
+  const fire = () => { beepOnce(p.freq, p.wave, p.dur); i++; if (i < p.pulses) setTimeout(fire, gap); };
+  fire();
+}
+
+/* ===================== ALARM TRIGGER ===================== */
+function triggerAlarm(item){
+  playPreset(getSoundFor(item));
+  if (Notification && Notification.permission === "granted"){
+    new Notification("Tijd voor de volgende stap!", { body: item.title });
+  }
+}
+
+/* ===================== DASHBOARD TRACKER ===================== */
+let lastTriggeredTime = "";
+
+function updateTracker(){
+  const now = new Date();
+  const currentTimeStr = now.toTimeString().slice(0,5);
+  document.getElementById("clock").textContent = now.toTimeString().slice(0,8);
+
+  let currentTask = null, nextTask = null;
+  for (let i = 0; i < schedule.length; i++){
+    if (currentTimeStr >= schedule[i].time){
+      currentTask = schedule[i];
+      nextTask = schedule[(i + 1) % schedule.length];
+    }
+  }
+  if (!currentTask){
+    currentTask = { time:"--:--", title:"Nachtrust / Wachten op ontwaken" };
+    nextTask = schedule[0];
+  }
+
+  document.getElementById("task-time").textContent = currentTask.time;
+  document.getElementById("task-title").textContent = currentTask.title;
+  document.getElementById("next-task-info").textContent = `${nextTask.time} – ${nextTask.title}`;
+
+  const breatheBtn = document.getElementById("breathe-now-btn");
+  if (currentTask.type === "breathwork"){
+    breatheBtn.style.display = "block";
+    breatheBtn.className = "btn";
+    breatheBtn.onclick = () => startBreathing(getBreathworkMinutes());
+  } else {
+    breatheBtn.style.display = "none";
+  }
+
+  if (currentTimeStr !== lastTriggeredTime){
+    const matching = schedule.find(t => t.time === currentTimeStr);
+    if (matching){ lastTriggeredTime = currentTimeStr; triggerAlarm(matching); }
+  }
+}
+
+/* ===================== SCHEDULE VIEW ===================== */
+function renderSchedule(){
+  const list = document.getElementById("schedule-list");
+  list.innerHTML = "";
+  schedule.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "sched-item" + (item.type === "breathwork" ? " bw" : "");
+
+    const left = document.createElement("div");
+    left.style.display = "flex"; left.style.gap = "10px"; left.style.flex = "1"; left.style.alignItems = "center";
+    left.innerHTML = `<span class="t">${item.time}</span><span class="ti">${item.title}</span>`;
+    row.appendChild(left);
+
+    if (item.type === "breathwork"){
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.textContent = `${getBreathworkMinutes()} min`;
+      row.appendChild(badge);
+    }
+
+    const select = document.createElement("select");
+    Object.entries(SOUND_PRESETS).forEach(([id, p]) => {
+      const opt = document.createElement("option");
+      opt.value = id; opt.textContent = p.name;
+      if (getSoundFor(item) === id) opt.selected = true;
+      select.appendChild(opt);
+    });
+    select.onchange = (e) => { setSoundOverride(item.id, e.target.value); unlockAudio(); playPreset(e.target.value); };
+    row.appendChild(select);
+
+    list.appendChild(row);
+  });
+}
+
+/* ===================== SETTINGS VIEW ===================== */
+function renderSettings(){
+  const s = getBreathingSettings();
+  document.getElementById("s-inhale").value = s.inhale;
+  document.getElementById("s-hold1").value = s.hold1;
+  document.getElementById("s-exhale").value = s.exhale;
+  document.getElementById("s-hold2").value = s.hold2;
+  document.getElementById("program-info").textContent =
+    `Week ${getBreathworkWeek()} — huidige sessieduur: ${getBreathworkMinutes()} minuten.`;
+}
+
+document.getElementById("save-breathing").onclick = () => {
+  const s = {
+    inhale: Math.max(1, +document.getElementById("s-inhale").value || 5),
+    hold1:  Math.max(0, +document.getElementById("s-hold1").value || 0),
+    exhale: Math.max(1, +document.getElementById("s-exhale").value || 5),
+    hold2:  Math.max(0, +document.getElementById("s-hold2").value || 0)
+  };
+  setBreathingSettings(s);
+  showToast("Opgeslagen ✓");
+};
+document.getElementById("test-breathing").onclick = () => startBreathing(1);
+document.getElementById("reset-program").onclick = () => { resetProgramStart(); renderSettings(); renderSchedule(); showToast("Programma herstart"); };
+document.getElementById("test-vibrate").onclick = () => {
+  if (navigator.vibrate){ navigator.vibrate([120,80,120]); showToast("Trilling verstuurd"); }
+  else showToast("Trillen niet ondersteund op dit toestel");
+};
+document.getElementById("test-sound").onclick = () => { unlockAudio(); playPreset("gong"); };
+
+/* ===================== BREATHING GUIDE ===================== */
+let breathState = null; // {phaseTimer, tickTimer, remaining, running}
+
+function startBreathing(minutes){
+  stopBreathing();
+  const s = getBreathingSettings();
+  const phases = [
+    { name:"Adem in",     sec:s.inhale, scale:1.5 },
+    { name:"Vasthouden",  sec:s.hold1,  scale:1.5 },
+    { name:"Adem uit",    sec:s.exhale, scale:0.75 },
+    { name:"Vasthouden",  sec:s.hold2,  scale:0.75 }
+  ].filter(p => p.sec > 0);
+
+  let remaining = minutes * 60;
+  let phaseIdx = 0;
+
+  document.getElementById("breathing-overlay").classList.remove("hidden");
+  document.getElementById("breath-sub").textContent = `Sessie: ${minutes} min`;
+
+  const circle = document.getElementById("breath-circle");
+  const phaseLabel = document.getElementById("breath-phase");
+  const timerLabel = document.getElementById("breath-timer");
+
+  function runPhase(){
+    if (remaining <= 0){ finishBreathing(); return; }
+    const phase = phases[phaseIdx % phases.length];
+    phaseLabel.textContent = phase.name;
+    circle.style.transitionDuration = phase.sec + "s";
+    circle.style.transform = `scale(${phase.scale})`;
+    if (navigator.vibrate) navigator.vibrate(110);
+    breathState.phaseTimer = setTimeout(() => { phaseIdx++; runPhase(); }, phase.sec * 1000);
+  }
+
+  breathState = { phaseTimer:null, tickTimer:null, running:true };
+  breathState.tickTimer = setInterval(() => {
+    remaining--;
+    const m = Math.floor(Math.max(remaining,0) / 60).toString().padStart(2,"0");
+    const sec = Math.max(remaining,0) % 60;
+    timerLabel.textContent = `${m}:${sec.toString().padStart(2,"0")}`;
+    if (remaining <= 0) finishBreathing();
+  }, 1000);
+
+  timerLabel.textContent = `${minutes.toString().padStart(2,"0")}:00`;
+  runPhase();
+}
+
+function finishBreathing(){
+  if (navigator.vibrate) navigator.vibrate([150,80,150,80,150]);
+  document.getElementById("breath-phase").textContent = "Sessie voltooid 🌿";
+  stopTimers();
+  setTimeout(() => document.getElementById("breathing-overlay").classList.add("hidden"), 1500);
+}
+
+function stopTimers(){
+  if (!breathState) return;
+  clearTimeout(breathState.phaseTimer);
+  clearInterval(breathState.tickTimer);
+}
+
+function stopBreathing(){
+  stopTimers();
+  breathState = null;
+  document.getElementById("breathing-overlay").classList.add("hidden");
+}
+document.getElementById("breath-stop").onclick = stopBreathing;
+
+/* ===================== NAV / VIEWS ===================== */
+function showView(name){
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-" + name).classList.add("active");
+  document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  if (name === "schedule") renderSchedule();
+  if (name === "settings") renderSettings();
+}
+document.querySelectorAll(".nav button").forEach(btn => {
+  btn.addEventListener("click", () => showView(btn.dataset.view));
+});
+
+/* ===================== ALARM ACTIVATION ===================== */
+document.getElementById("start-btn").addEventListener("click", () => {
+  unlockAudio();
+  const btn = document.getElementById("start-btn");
+  btn.textContent = "Alarmsysteem Actief";
+  btn.classList.add("off");
+  playPreset("gong");
+});
+
+/* ===================== TOAST ===================== */
+let toastTimer = null;
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+/* ===================== BOOT ===================== */
+if ("serviceWorker" in navigator){
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+setInterval(updateTracker, 1000);
+updateTracker();
+</script>
+</body>
+</html>
